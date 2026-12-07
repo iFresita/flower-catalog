@@ -63,16 +63,34 @@ def catalog(r):
 
 def storage():
  import boto3
- host=os.environ.get('CELLAR_ADDON_HOST','');endpoint=os.getenv('CELLAR_ENDPOINT',('https://'+host) if host and not host.startswith('http') else host)
+ from botocore.config import Config
+ host=os.environ.get('CELLAR_ADDON_HOST','').strip()
+ endpoint=os.getenv('CELLAR_ENDPOINT','').strip() or (('https://'+host) if host and not host.startswith(('http://','https://')) else host)
  key=os.getenv('CELLAR_ADDON_KEY_ID');secret=os.getenv('CELLAR_ADDON_KEY_SECRET')
- if not endpoint or not key or not secret:raise RuntimeError('Cellar no está vinculado o faltan sus credenciales.')
- return boto3.client('s3',endpoint_url=endpoint,aws_access_key_id=key,aws_secret_access_key=secret)
+ if not endpoint or not key or not secret:raise RuntimeError('CELLAR_CONFIG_MISSING')
+ return boto3.client('s3',region_name='us-east-1',endpoint_url=endpoint,aws_access_key_id=key,aws_secret_access_key=secret,config=Config(signature_version='s3v4',request_checksum_calculation='when_required',response_checksum_validation='when_required',s3={'addressing_style':'path'},connect_timeout=8,read_timeout=20,retries={'max_attempts':2,'mode':'standard'}))
+
+def photo_backend():
+ mode=os.getenv('FLOWER_MEDIA_WRITE_BACKEND','auto').strip().lower()
+ if mode not in ('auto','cellar','mysql'):raise ValueError('MEDIA_BACKEND_INVALID')
+ return ('cellar' if os.getenv('CELLAR_BUCKET','').strip() else 'mysql') if mode=='auto' else mode
+
+def photo_error(exc):
+ from botocore.exceptions import ClientError, EndpointConnectionError, ConnectTimeoutError, ReadTimeoutError, NoCredentialsError, SSLError
+ if isinstance(exc,ClientError):
+  code=str(exc.response.get('Error',{}).get('Code','S3Error'))
+  return code if re.fullmatch(r'[a-zA-Z0-9_-]{1,64}',code) else 'S3Error'
+ if isinstance(exc,(EndpointConnectionError,ConnectTimeoutError,ReadTimeoutError,NoCredentialsError,SSLError)):return type(exc).__name__
+ if isinstance(exc,(RuntimeError,ValueError)) and str(exc) in ('CELLAR_CONFIG_MISSING','MEDIA_BACKEND_INVALID','CELLAR_BUCKET_MISSING'):return str(exc)
+ return type(exc).__name__
+
 def persist_photo(raw,mime):
  ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[mime]
  key=hashlib.sha256(raw).hexdigest()+'.'+ext
- bucket=os.getenv('CELLAR_BUCKET')
- if bucket:
-  storage().put_object(Bucket=bucket,Key='flower/'+key,Body=raw,ContentType=mime)
+ if photo_backend()=='cellar':
+  bucket=os.getenv('CELLAR_BUCKET','').strip()
+  if not bucket:raise RuntimeError('CELLAR_BUCKET_MISSING')
+  storage().put_object(Bucket=bucket,Key='flower/'+key,Body=raw,ContentType=mime,ContentLength=len(raw))
  else:
   ProductMedia.objects.get_or_create(key=key,defaults={'content':raw,'mime':mime})
  return '/media/'+key
@@ -80,7 +98,7 @@ def persist_photo(raw,mime):
 def store_images(cfg, previous):
  # Keep all existing product photos (including legacy inline images) untouched.
  # Only new branding images are converted. New product files use upload_photo.
- if not os.getenv('CELLAR_BUCKET'):return cfg
+ if photo_backend()=='mysql':return cfg
  for k in ('logo','favicon'):
   v=cfg[k]
   if v.startswith('data:') and v!=previous.get(k):
@@ -100,9 +118,10 @@ def upload_photo(r):
  try:image('data:'+mime+';base64,'+base64.b64encode(raw).decode('ascii'))
  except (ValueError,TypeError):return JsonResponse({'error':'El archivo no es una imagen válida.'},status=400)
  try:return JsonResponse({'url':persist_photo(raw,mime)})
- except Exception:
-  logger.exception('Error al almacenar fotografía de producto')
-  return JsonResponse({'error':'No se pudo almacenar la fotografía. '+('Revisa el bucket y las credenciales de Cellar.' if os.getenv('CELLAR_BUCKET') else 'Revisa la conexión y las migraciones de MySQL.')},status=503)
+ except Exception as exc:
+  code=photo_error(exc)
+  logger.exception('Error al almacenar fotografía de producto [%s]',code)
+  return JsonResponse({'error':'No se pudo almacenar la fotografía. Código: '+code+'. Consulta los Logs del servidor.','code':code},status=503)
 
 @never_cache
 @require_http_methods(['GET','PUT'])
@@ -136,7 +155,7 @@ def media(r,key):
   response=HttpResponse(bytes(local.content),content_type=local.mime);response['Cache-Control']='public, max-age=86400';return response
  if not os.getenv('CELLAR_BUCKET'):raise Http404
  try:
-  obj=storage().get_object(Bucket=os.environ['CELLAR_BUCKET'],Key='flower/'+key)
+  obj=storage().get_object(Bucket=os.environ['CELLAR_BUCKET'].strip(),Key='flower/'+key)
   response=HttpResponse(obj['Body'].read(3*1024*1024+1),content_type={'jpg':'image/jpeg','png':'image/png','webp':'image/webp'}[key.rsplit('.',1)[1]]);response['Cache-Control']='public, max-age=86400';return response
  except Exception:raise Http404
 

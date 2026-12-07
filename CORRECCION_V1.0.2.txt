@@ -1,0 +1,10 @@
+FLOWER CATALOG V1.0.2 — Corrección de almacenamiento (requiere V1.0.1)
+
+1. Respaldar MySQL y Cellar. Subir core/views.py y requirements.txt sobre los archivos existentes de GitHub. No eliminar archivos ni cambiar de base de datos.
+2. Desplegar en Clever Cloud. Mantener CELLAR_BUCKET y credenciales originales. Verificar bucket en Cellar Explorer.
+3. Probar carga de una fotografía. Si falla, copiar el código de error y los Logs sin credenciales.
+4. Alternativa temporal: agregar FLOWER_MEDIA_WRITE_BACKEND=mysql y reiniciar. Las nuevas fotos de producto se guardan en ProductMedia; la lectura sigue buscando en MySQL y luego en Cellar, por lo que no se desactiva la lectura de las imágenes anteriores. No elimina objetos. Los logotipos nuevos conservan el almacenamiento inline en MySQL existente.
+5. Para volver a Cellar: cambiar FLOWER_MEDIA_WRITE_BACKEND=auto (o quitar esa variable) y reiniciar. Las fotos nuevas que estén en MySQL seguirán disponibles. No se trasladan automáticamente.
+6. No hay migración nueva: se requiere core.0002_productmedia aplicada en V1.0.1. Si aparece error de tabla, revisar migraciones. MySQL necesita espacio suficiente.
+
+Validación: sintaxis Python y pruebas aisladas con boto3 Stubber y mocks. Django y conexión real MySQL/Cellar no probados en este entorno. No se ha confirmado la causa original.
