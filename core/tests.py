@@ -44,3 +44,48 @@ class SmokeTests(TestCase):
    url=response.json()['url'];self.assertEqual(self.client.get(url).content,raw);self.assertEqual(ProductMedia.objects.count(),1)
    self.assertEqual(self.client.post('/api/product-photo/',{'photo':file()}).json()['url'],url)
    self.assertEqual(self.client.post('/api/product-photo/',{'photo':SimpleUploadedFile('bad.png',b'not an image',content_type='image/png')}).status_code,400)
+
+ def test_whatsapp_normalization_and_public_catalog(self):
+  from .domain import whatsapp_digits
+  for number in ('987654321','51987654321','+51 987 654 321','0051-987-654-321'):
+   self.assertEqual(whatsapp_digits(number),'51987654321')
+   db,cfg=initial(True);cfg['whatsapp']=number
+   self.assertEqual(public_data(db,cfg)[0]['whatsapp'],'51987654321')
+   _,saved=validate(db,cfg)
+   self.assertEqual(saved['whatsapp'],'+51987654321')
+   self.assertEqual(public_data(db,saved)[0]['whatsapp'],'51987654321')
+  self.assertEqual(whatsapp_digits('+1 (202) 555-0100'),'12025550100')
+  self.assertEqual(whatsapp_digits(''),'')
+  for invalid in ('https://wa.me/51987654321','abc','+5198765','000000000'):
+   with self.assertRaises(ValueError):whatsapp_digits(invalid)
+ def test_whatsapp_saved_number_in_public_catalog(self):
+  u=get_user_model().objects.create_superuser(username='whatsapp-admin',password='test-only-password-147')
+  self.client.force_login(u)
+  state=self.client.get('/api/state/').json();state['settings']['whatsapp']='987 654 321'
+  response=self.client.put('/api/state/',json.dumps(state),content_type='application/json')
+  self.assertEqual(response.status_code,200)
+  self.assertEqual(response.json()['settings']['whatsapp'],'+51987654321')
+  self.client.logout()
+  self.assertContains(self.client.get('/'),'"whatsapp": "51987654321"')
+
+ def test_photo_shape_legacy_and_validation(self):
+  db,cfg=initial(True);cfg.pop('photoShape');photos=cfg['photos'].copy()
+  self.assertEqual(public_data(db,cfg)[0]['photoShape'],'arch')
+  self.assertEqual(validate(db,cfg)[1]['photoShape'],'arch')
+  for shape in ('arch','rounded','rectangle'):
+   cfg['photoShape']=shape
+   saved=validate(db,cfg)[1]
+   self.assertEqual(saved['photoShape'],shape)
+   self.assertEqual(public_data(db,saved)[0]['photoShape'],shape)
+   self.assertEqual(saved['photos'],photos)
+  cfg['photoShape']='invalid'
+  with self.assertRaises(ValueError):validate(db,cfg)
+ def test_photo_shape_saved_and_public(self):
+  u=get_user_model().objects.create_superuser(username='shape-admin',password='test-only-password-147');self.client.force_login(u)
+  w=Workspace.objects.get_or_create(pk=1,defaults={'data':initial()[0],'settings':initial()[1]})[0]
+  w.settings.pop('photoShape',None);w.save()
+  state=self.client.get('/api/state/').json();state['settings']['photoShape']='rounded'
+  response=self.client.put('/api/state/',json.dumps(state),content_type='application/json')
+  self.assertEqual(response.status_code,200)
+  self.assertEqual(Workspace.objects.get(pk=1).settings['photoShape'],'rounded')
+  self.client.logout();self.assertContains(self.client.get('/'),'"photoShape": "rounded"')

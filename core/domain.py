@@ -5,7 +5,8 @@ CATEGORIES=['Aniversario','Día de la Madre','San Valentín','Cumpleaños','Otro
 TAGS=['Rosas','Peonías','Tulipanes','De temporada']
 STATUSES=['Registrado','En preparación','En ruta','Entregado','Cancelado']
 METHODS=['Yape','Efectivo','Transferencia','Tarjeta','Plin']
-DEFAULTS={'appName':'Flower Catalog','businessName':'Mi florería','logo':'','favicon':'','primary':'#917e70','secondary':'#491c2c','background':'#ffffff','adminColor':'#425b48','description':'','address':'','mapsUrl':'','phone':'','email':'','hours':'','ruc':'','legalName':'','whatsapp':'','generalMessage':'Hola, quisiera información sobre sus arreglos florales.','productMessage':'Hola, me interesa {producto} ({precio}). ¿Podrían indicarme su disponibilidad?','facebook':'','instagram':'','tiktok':'','footerTitle':'¿Buscas algo más? Escríbenos','footerText':'¿No encontraste lo que buscas o necesitas un pedido especial? Escríbenos directamente a WhatsApp.','photos':{}}
+DEFAULTS={'appName':'Flower Catalog','businessName':'Mi florería','logo':'','favicon':'','primary':'#917e70','secondary':'#491c2c','background':'#ffffff','adminColor':'#425b48','description':'','address':'','mapsUrl':'','phone':'','email':'','hours':'','ruc':'','legalName':'','whatsapp':'','generalMessage':'Hola, quisiera información sobre sus arreglos florales.','productMessage':'Hola, me interesa {producto} ({precio}). ¿Podrían indicarme su disponibilidad?','facebook':'','instagram':'','tiktok':'','footerTitle':'¿Buscas algo más? Escríbenos','footerText':'¿No encontraste lo que buscas o necesitas un pedido especial? Escríbenos directamente a WhatsApp.','photos':{},'photoShape':'arch'}
+PHOTO_SHAPES=('arch','rounded','rectangle')
 PUBLIC_FIELDS=set(DEFAULTS)-{'legalName','ruc','adminColor','appName','photos'}
 
 def initial(demo=False):
@@ -48,6 +49,21 @@ def gallery(value):
  for v in value:image(v)
  return value
 
+def whatsapp_digits(value):
+ # Peru is the default only for a nine-digit mobile entered without a prefix.
+ # A leading + or 00 explicitly indicates an international number.
+ value=text(value,100).strip()
+ if not value:return ''
+ require(re.fullmatch(r'\+?[0-9][0-9 ().-]*',value),'WhatsApp inválido. Usa un número móvil o internacional con código de país.')
+ digits=re.sub(r'[^0-9]','',value)
+ explicit=value.startswith('+') or digits.startswith('00')
+ if not value.startswith('+') and digits.startswith('00'):digits=digits[2:]
+ if not explicit and re.fullmatch(r'9[0-9]{8}',digits):digits='51'+digits
+ require(re.fullmatch(r'[1-9][0-9]{7,14}',digits),'WhatsApp inválido. Revisa el código de país y el número.')
+ # A Peru mobile must have exactly nine national digits; landlines remain supported.
+ if digits.startswith('519'):require(len(digits)==11,'WhatsApp de Perú: ingresa 9 dígitos de celular después del 51.')
+ return digits
+
 def validate(db,cfg):
  require(isinstance(db,dict) and isinstance(cfg,dict),'Formato inválido.')
  for k in ('categories','tags'): list_text(db[k])
@@ -71,8 +87,11 @@ def validate(db,cfg):
   require(o['client'] in clients and o['product'] in products,'Pedido con referencias inválidas.');number(o['qty'],True,True);number(o['price'],True);number(o['cost']);require(number(o['paid'])<=o['price']*o['qty']+1e-8,'Cobro superior al pedido.');require(o['status'] in STATUSES and o['method'] in METHODS,'Estado o medio inválido.')
   for k in ('date','delivery'):datetime.date.fromisoformat(o[k])
   datetime.time.fromisoformat(o['time'])
+ # Older workspaces do not yet have this optional visual preference.
+ cfg.setdefault('photoShape',DEFAULTS['photoShape'])
  for k in DEFAULTS:
-  if k in ('logo','favicon'):image(cfg[k])
+  if k=='photoShape':require(cfg[k] in PHOTO_SHAPES,'Estilo de fotografía inválido.')
+  elif k in ('logo','favicon'):image(cfg[k])
   elif k=='photos':
    require(isinstance(cfg[k],dict),'Fotos inválidas.')
    for i,v in cfg[k].items():
@@ -81,11 +100,15 @@ def validate(db,cfg):
   elif k in ('primary','secondary','background','adminColor'):require(isinstance(cfg[k],str) and re.fullmatch(r'#[0-9a-fA-F]{6}',cfg[k]),'Color inválido.')
   else:text(cfg[k],1000,k in ('appName','businessName'))
  for k in ('mapsUrl','facebook','instagram','tiktok'):require(not cfg[k] or re.fullmatch(r'https://[^\s<>"\']+',cfg[k]),'Enlace HTTPS inválido.')
- require(not cfg['whatsapp'] or re.fullmatch(r'[0-9]{8,15}',cfg['whatsapp']),'WhatsApp inválido.')
+ digits=whatsapp_digits(cfg['whatsapp']);cfg['whatsapp']='+'+digits if digits else ''
  return db,{k:cfg[k] for k in DEFAULTS}
 
 def public_data(db,cfg):
- out={k:cfg.get(k,DEFAULTS[k]) for k in PUBLIC_FIELDS};out['logo']=out['logo'] or '/placeholder.svg';out['categories']=db['categories'];out['tags']=db['tags']
+ out={k:cfg.get(k,DEFAULTS[k]) for k in PUBLIC_FIELDS}
+ if out['photoShape'] not in PHOTO_SHAPES:out['photoShape']=DEFAULTS['photoShape']
+ try:out['whatsapp']=whatsapp_digits(out['whatsapp'])
+ except (ValueError,TypeError):out['whatsapp']=''
+ out['logo']=out['logo'] or '/placeholder.svg';out['categories']=db['categories'];out['tags']=db['tags']
  return out,[{k:p.get(k) for k in ('id','name','price','old','description','categories','tags')}|{'img':(gallery(cfg.get('photos',{}).get(str(p['id']),'')) or ['/placeholder.svg'])[0],'images':gallery(cfg.get('photos',{}).get(str(p['id']),'')) or ['/placeholder.svg']} for p in db['products'] if p.get('published',True)]
 
 def script_json(x):return json.dumps(x,ensure_ascii=True,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')

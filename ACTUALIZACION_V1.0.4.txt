@@ -1,0 +1,30 @@
+FLOWER CATALOG BUSINESS SUITE — V1.0.4
+Personalización de la forma de fotografías (UPDATE sobre V1.0.3)
+
+Incluye core/domain.py, core/static/panel.js, core/templates/panel.html,
+core/templates/catalog.html y core/tests.py. No reemplaza archivos de Cellar,
+modelos, migraciones, ni variables de entorno.
+
+1. Respaldar MySQL y Cellar, y conservar el commit actual de GitHub.
+2. Extraer el ZIP. Subir los archivos a las mismas rutas del repositorio
+   existente, reemplazando los cinco archivos de código y agregando esta guía.
+3. Confirmar el commit y comprobar el despliegue en Clever Cloud.
+4. Recargar /panel/ (Ctrl+F5). Abrir Configuración > Personalización del catálogo.
+5. Elegir Arco, Redondeado o Rectangular y pulsar Guardar configuración.
+6. Abrir el catálogo público y comprobar las portadas; recargar el panel
+   para verificar la persistencia de la selección.
+7. Verificar que la galería ampliada y las consultas WhatsApp sigan funcionando.
+
+La opción se almacena en Workspace.settings (JSON existente); no requiere
+migración. Los registros antiguos sin preferencia utilizan Arco. Se aplica
+solo a las portadas del INDEX mediante CSS, sin modificar archivos originales,
+referencias de imágenes, precios, pedidos ni la galería ampliada. Las tres
+previsualizaciones utilizan la misma portada de un producto publicado o una
+imagen de marcador si no hay fotos.
+
+Pruebas: sintaxis Python y JavaScript correcta; pruebas de validación y
+compatibilidad de preferencias antiguas, las tres formas y conservación de
+referencias fotográficas correctas. Se añadieron pruebas Django al código,
+pero no se ejecutaron porque Django no está instalado en el entorno de
+preparación. Chromium bloqueó la navegación local; falta validar la interfaz
+y el guardado real en Clever Cloud. No se realizó un despliegue real.
