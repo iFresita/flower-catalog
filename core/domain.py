@@ -39,6 +39,15 @@ def image(v):
  require((m[1]=='jpeg' and raw.startswith(b'\xff\xd8')) or (m[1]=='png' and raw.startswith(b'\x89PNG\r\n\x1a\n')) or (m[1]=='webp' and raw[:4]==b'RIFF' and raw[8:12]==b'WEBP'),'Imagen inválida.')
  return v
 
+MAX_PRODUCT_PHOTOS=8
+
+def gallery(value):
+ if isinstance(value,str):return [value] if value else []
+ require(isinstance(value,list) and len(value)<=MAX_PRODUCT_PHOTOS,'Máximo 8 fotografías por producto.')
+ require(all(isinstance(v,str) and v for v in value),'Fotografía inválida.')
+ for v in value:image(v)
+ return value
+
 def validate(db,cfg):
  require(isinstance(db,dict) and isinstance(cfg,dict),'Formato inválido.')
  for k in ('categories','tags'): list_text(db[k])
@@ -66,7 +75,9 @@ def validate(db,cfg):
   if k in ('logo','favicon'):image(cfg[k])
   elif k=='photos':
    require(isinstance(cfg[k],dict),'Fotos inválidas.')
-   for i,v in cfg[k].items():require(int(i) in products,'Foto sin producto.');image(v)
+   for i,v in cfg[k].items():
+    require(int(i) in products,'Foto sin producto.');
+    for photo in gallery(v):image(photo)
   elif k in ('primary','secondary','background','adminColor'):require(isinstance(cfg[k],str) and re.fullmatch(r'#[0-9a-fA-F]{6}',cfg[k]),'Color inválido.')
   else:text(cfg[k],1000,k in ('appName','businessName'))
  for k in ('mapsUrl','facebook','instagram','tiktok'):require(not cfg[k] or re.fullmatch(r'https://[^\s<>"\']+',cfg[k]),'Enlace HTTPS inválido.')
@@ -75,6 +86,6 @@ def validate(db,cfg):
 
 def public_data(db,cfg):
  out={k:cfg.get(k,DEFAULTS[k]) for k in PUBLIC_FIELDS};out['logo']=out['logo'] or '/placeholder.svg';out['categories']=db['categories'];out['tags']=db['tags']
- return out,[{k:p.get(k) for k in ('id','name','price','old','description','categories','tags')}|{'img':cfg.get('photos',{}).get(str(p['id'])) or '/placeholder.svg'} for p in db['products'] if p.get('published',True)]
+ return out,[{k:p.get(k) for k in ('id','name','price','old','description','categories','tags')}|{'img':(gallery(cfg.get('photos',{}).get(str(p['id']),'')) or ['/placeholder.svg'])[0],'images':gallery(cfg.get('photos',{}).get(str(p['id']),'')) or ['/placeholder.svg']} for p in db['products'] if p.get('published',True)]
 
 def script_json(x):return json.dumps(x,ensure_ascii=True,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')

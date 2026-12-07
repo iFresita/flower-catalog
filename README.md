@@ -1,11 +1,11 @@
-# Flower Catalog Business Suite — V1.0
+# Flower Catalog Business Suite — V1.0.1
 
 Paquete inicial de instalación desde cero basado en el prototipo V6. **Candidato de instalación, no validado aún en producción.** Una instalación por negocio, sin multi-tenancy ni facturación de suscripciones. Interfaz en español, soles peruanos y zona horaria America/Lima.
 
 ## Qué incluye
 - Catálogo público responsive: búsqueda, filtros combinados por ocasión, flor, precio y ofertas, fichas de producto, ampliación de foto, footer, información del negocio y consulta directa a WhatsApp.
 - Panel Control Total: ventas registradas, cobros acumulados y pendientes por pedido, ticket promedio, margen estimado, gráficos, calendario y alertas de stock. Refresco del dashboard cada 15 segundos cuando está abierto y sin ediciones pendientes.
-- Productos: alta, edición, publicación/ocultación, descripción, precio actual/anterior, categorías y etiquetas. Imágenes en Configuración.
+- Productos: alta, edición, publicación/ocultación, descripción, precio actual/anterior, categorías y etiquetas. Galería de hasta 8 fotografías directamente en Productos.
 - Pedidos: registro de un arreglo por pedido con cantidad, horario, estado y cobro acumulado. Costos históricos conservados. No hay carrito o pedidos automáticos desde WhatsApp.
 - Recetas, alta y ajustes de insumos, costos, margen, clientes particulares/corporativos y reportes básicos.
 - Configuración de marca, colores, logotipo, favicon, fotografías, datos comerciales, WhatsApp, enlaces sociales y textos del footer.
@@ -20,7 +20,7 @@ Paquete inicial de instalación desde cero basado en el prototipo V6. **Candidat
 5. Opcional: vincula Cellar y crea un bucket privado exclusivo del negocio. Define `CELLAR_BUCKET` con su nombre exacto. Comprueba `CELLAR_ADDON_HOST`, `CELLAR_ADDON_KEY_ID`, `CELLAR_ADDON_KEY_SECRET` (o define `CELLAR_ENDPOINT` si necesitas indicar la URL explícita). Sin `CELLAR_BUCKET`, las imágenes se guardan como datos codificados en MySQL. Para producción se recomienda Cellar y una política de backup. No uses un bucket compartido con datos ajenos. No borres objetos que estén en uso.
 6. Despliega y revisa los Logs. Las migraciones y collectstatic deben terminar correctamente. Verifica `/health/`. Si aparece error de compilación, consulta la primera excepción del log y comprueba la versión de Python y dependencias del sistema, no solo el mensaje final.
 7. Abre `https://TU-DOMINIO/instalar/`. Escribe nombre comercial, código privado `FLOWER_SETUP_TOKEN`, usuario y contraseña de al menos 12 caracteres. Elige si deseas cargar tres arreglos ilustrativos de prueba (no inventario real). El instalador se cierra al existir un administrador. Retira `FLOWER_SETUP_TOKEN` del entorno después de instalar.
-8. Ingresa a `/panel/` y abre Configuración. Completa nombre, logotipo, favicon, WhatsApp (código de país + número, solo dígitos), dirección, horario, redes, colores y textos. Guarda y espera confirmación de guardado en servidor. Crea productos en Productos, asigna categorías/etiquetas, y luego carga sus fotografías en Configuración. Configura recetas e insumos antes de registrar ventas.
+8. Ingresa a `/panel/` y abre Configuración. Completa nombre, logotipo, favicon, WhatsApp (código de país + número, solo dígitos), dirección, horario, redes, colores y textos. Guarda y espera confirmación de guardado en servidor. Crea productos en Productos, asigna categorías/etiquetas, y carga sus fotografías en el mismo formulario de Productos. Configura recetas e insumos antes de registrar ventas.
 9. Abre `/` desde una ventana privada para verificar que el catálogo público no requiere autenticación, que no se muestran datos privados y que el botón WhatsApp abre el número correcto. El cliente debe enviar el mensaje desde WhatsApp; no hay integración automática ni recepción de mensajes en el panel.
 
 Documentación de referencia: https://www.clever-cloud.com/developers/doc/ y https://engineering.clever-cloud.com/blog/engineering/2021/05/04/how-to-deploy-apache-superset-on-clever-cloud/ . Los nombres de controles en la consola pueden variar.
@@ -46,3 +46,7 @@ Con Python 3.12 y las dependencias del sistema necesarias para mysqlclient, inst
 El sistema emplea un único documento JSON versionado en la base de datos, apropiado para un piloto de bajo volumen, no una arquitectura multi-tenant de producción. Las cantidades y métricas usan números JS y no constituyen contabilidad fiscal. Las cifras de cobros del dashboard se atribuyen a la fecha del pedido, no a la fecha real de cada movimiento de caja. No se registran pagos separados, devoluciones ni conciliación bancaria. Los pedidos no admiten múltiples tipos de arreglos ni descuento automático de inventario; no se incluyen compra a proveedores, mermas, gestión de repartidores, turnos, facturación SUNAT, PWA instalable, roles de empleados, notificaciones API ni módulos activables. Estacionalidad referencial por fechas clave, no predicción histórica. Configuraciones adicionales de pagos y entregas se mantienen pendientes. Las fotos de demostración proceden de las referencias del prototipo; sustituirlas por imágenes propias del negocio antes de publicar.
 
 Pruebas realizadas en el entorno de generación: sintaxis Python y JavaScript, validación de estado inicial y separación de datos públicos. La instalación de Django no pudo ejecutarse porque el entorno no tenía acceso al repositorio de dependencias; la prueba en Chromium fue bloqueada por la configuración del navegador. Las pruebas Django incluidas aún deben ejecutarse en un entorno de instalación. MySQL, Cellar y Clever Cloud no han sido verificados en vivo. No usar para operaciones reales hasta completar la lista anterior.
+
+
+## Novedades V1.0.1
+Consulta `ACTUALIZACION_V1.0.1.md` para actualizar sin reinstalar y conocer los límites y pruebas pendientes.
