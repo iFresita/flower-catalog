@@ -89,3 +89,25 @@ class SmokeTests(TestCase):
   self.assertEqual(response.status_code,200)
   self.assertEqual(Workspace.objects.get(pk=1).settings['photoShape'],'rounded')
   self.client.logout();self.assertContains(self.client.get('/'),'"photoShape": "rounded"')
+
+ def test_delivery_date_is_server_owned_and_not_duplicated(self):
+  from unittest.mock import patch
+  from datetime import date
+  u=get_user_model().objects.create_superuser(username='delivery-admin',password='test-only-password-147');self.client.force_login(u)
+  db,cfg=initial(True);db['clients']=[{'id':1,'name':'Cliente prueba','kind':'Particular','phone':''}]
+  w=Workspace.objects.get_or_create(pk=1,defaults={'data':db,'settings':cfg})[0]
+  w.data,w.settings=db,cfg;w.save()
+  state=self.client.get('/api/state/').json();p=state['db']['products'][0]
+  state['db']['orders']=[{'id':101,'client':1,'product':p['id'],'qty':1,'price':p['price'],'cost':45,'paid':25,'status':'Registrado','method':'Yape','date':'2026-12-07','delivery':'2026-12-16','time':'12:00'}]
+  def save(payload):
+   res=self.client.put('/api/state/',json.dumps(payload),content_type='application/json');self.assertEqual(res.status_code,200,res.content);return self.client.get('/api/state/').json()
+  state=save(state);o=state['db']['orders'][0];o['status']='Entregado';o['deliveredOn']='1900-01-01'
+  with patch('core.views.timezone.localdate',return_value=date(2026,12,16)):state=save(state)
+  o=state['db']['orders'][0];self.assertEqual(o['deliveredOn'],'2026-12-16');self.assertFalse(o['deliveryDateEstimated']);self.assertEqual(o['paid'],25)
+  with patch('core.views.timezone.localdate',return_value=date(2026,12,17)):state=save(state)
+  self.assertEqual(len(state['db']['orders']),1);self.assertEqual(state['db']['orders'][0]['deliveredOn'],'2026-12-16')
+ def test_legacy_delivery_date(self):
+  from .domain import record_delivery_dates
+  old={'id':101,'status':'Entregado','delivery':'2026-12-01'};new={**old,'delivery':'2026-12-03'}
+  record_delivery_dates([new],[old],'2026-12-07')
+  self.assertEqual(new['deliveredOn'],'2026-12-01');self.assertTrue(new['deliveryDateEstimated'])

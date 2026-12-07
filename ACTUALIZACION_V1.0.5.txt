@@ -1,0 +1,14 @@
+FLOWER CATALOG V1.0.5 — CALENDARIO Y VENTAS ENTREGADAS
+Requiere V1.0.4 instalada. Copia de seguridad previa de MySQL y Cellar.
+Subir los archivos del ZIP al repositorio existente, en sus rutas originales.
+No borrar carpetas ni reiniciar la instalación. Mantener variables de entorno.
+No hay nuevas migraciones; las fechas de entrega real se guardan en los registros JSON existentes.
+Después del despliegue, recargar el panel con Ctrl+F5.
+
+Calendario: seleccionar día, pulsar + Nuevo pedido y completar cliente, arreglo, cantidad, horario y pago acumulado. La fecha viene precargada y se puede editar. Requiere cliente y producto publicado.
+Registrar entrega: abre el pedido con Entregado preseleccionado. Confirmar con Guardar cambios. Se actualiza el mismo pedido; el pago acumulado no cambia automáticamente. El servidor registra la fecha de confirmación en America/Lima. Si se confirma una entrega anterior, se registra el día de confirmación, no una fecha retroactiva.
+Control Total y Reportes: Ventas registradas conserva el criterio anterior (fecha de registro de pedidos no cancelados); Ventas entregadas usa la fecha de confirmación. Son subconjuntos/cohortes diferentes, no se deben sumar. Saldo de ventas entregadas conserva la diferencia entre total y monto cobrado. Reporte por arreglo y ranking usan entregas completadas. Los cobros siguen siendo acumulados por pedido, no movimientos de caja por fecha de pago.
+Pedidos entregados anteriores: cuando no hay fecha real guardada se utiliza la fecha programada como estimación, indicada en la interfaz. En el primer guardado posterior se conserva dicha estimación. Una corrección que reabra un pedido quita su condición de entregado; una nueva confirmación registra la nueva fecha.
+No modifica catálogo público, WhatsApp, archivos de imagen, recetas ni almacenamiento. No incorpora descuento automático de inventario ni emisión fiscal.
+
+Pruebas realizadas: sintaxis Python y JavaScript; lógica de fecha real, compatibilidad histórica, repetición de guardado, saldo y reapertura; Chromium con API simulada (fecha seleccionada, nuevo pedido, entrega, indicadores, vista móvil). Se incluyen pruebas Django para ejecutar en un entorno con dependencias. No se ejecutaron pruebas Django/MySQL reales por ausencia de Django en el entorno.

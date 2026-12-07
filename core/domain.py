@@ -111,4 +111,19 @@ def public_data(db,cfg):
  out['logo']=out['logo'] or '/placeholder.svg';out['categories']=db['categories'];out['tags']=db['tags']
  return out,[{k:p.get(k) for k in ('id','name','price','old','description','categories','tags')}|{'img':(gallery(cfg.get('photos',{}).get(str(p['id']),'')) or ['/placeholder.svg'])[0],'images':gallery(cfg.get('photos',{}).get(str(p['id']),'')) or ['/placeholder.svg']} for p in db['products'] if p.get('published',True)]
 
+def record_delivery_dates(orders, previous_orders, today):
+ """Server-owned actual delivery dates; old delivered orders use an explicitly estimated date."""
+ previous={o['id']:o for o in previous_orders}
+ for order in orders:
+  order.pop('deliveredOn',None);order.pop('deliveryDateEstimated',None)
+  if order['status']!='Entregado':continue
+  old=previous.get(order['id'])
+  if old and old['status']=='Entregado':
+   order['deliveredOn']=old.get('deliveredOn') or old['delivery']
+   order['deliveryDateEstimated']=old.get('deliveryDateEstimated',not bool(old.get('deliveredOn')))
+  else:
+   order['deliveredOn']=today
+   order['deliveryDateEstimated']=False
+ return {str(o['id']):{'deliveredOn':o['deliveredOn'],'deliveryDateEstimated':o['deliveryDateEstimated']} for o in orders if o['status']=='Entregado'}
+
 def script_json(x):return json.dumps(x,ensure_ascii=True,allow_nan=False).replace('<','\\u003c').replace('>','\\u003e').replace('&','\\u0026')

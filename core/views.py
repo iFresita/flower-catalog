@@ -10,8 +10,9 @@ from django.middleware.csrf import get_token
 from django.views.decorators.http import require_http_methods,require_POST
 from django.views.decorators.cache import never_cache
 from django.utils.html import escape
+from django.utils import timezone
 from .models import Workspace, ProductMedia
-from .domain import initial,validate,public_data,script_json,ROOT,DEFAULTS,image
+from .domain import initial,validate,public_data,script_json,ROOT,DEFAULTS,image,record_delivery_dates
 logger=logging.getLogger(__name__)
 
 def getws():
@@ -140,8 +141,9 @@ def state(r):
      for k in ('price','cost','qty','product','date','client'):
       if o[k]!=previous[o['id']][k]:raise ValueError('No se puede modificar el costo o precio histórico de un pedido.')
    if not set(previous)<= {o['id'] for o in db['orders']}:raise ValueError('No se permite eliminar pedidos históricos.')
+   delivery_dates=record_delivery_dates(db['orders'],w.data['orders'],timezone.localdate().isoformat())
    cfg=store_images(cfg,w.settings);w.data=db;w.settings=cfg;w.revision+=1;w.save()
-  return JsonResponse({'revision':w.revision,'settings':w.settings})
+  return JsonResponse({'revision':w.revision,'settings':w.settings,'deliveryDates':delivery_dates})
  except (ValueError,KeyError,TypeError,OverflowError) as e:return JsonResponse({'error':str(e)},status=400)
  except Exception:
   logger.exception('Error guardando estado de Flower Catalog')
