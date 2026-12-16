@@ -1,0 +1,46 @@
+FLOWER CATALOG BUSINESS SUITE | V1.0.9 – BARRA DE CATEGORÍAS
+===========================================================
+UPDATE ACUMULATIVO – compatible con V1.0.5 / V1.0.6 / V1.0.7 / V1.0.8.
+
+NOVEDADES
+- Barra horizontal de categorías debajo del buscador y botón de filtros.
+- Se muestran las categorías registradas en la configuración actual del
+  catálogo, en su mismo orden, sin crear categorías duplicadas en la base.
+- Al crear, renombrar o quitar categorías desde el Dashboard, se reflejan
+  automáticamente al guardar y volver a abrir/recargar el catálogo.
+- Seleccionar una categoría filtra los arreglos publicados de esa ocasión.
+- "Todas" limpia solo la selección de categorías, conservando búsqueda,
+  etiquetas, precio, promociones y ordenamiento.
+- El filtro avanzado continúa admitiendo varias categorías a la vez:
+  las seleccionadas se resaltan también en la barra.
+- Navegación horizontal táctil y flechas cuando las categorías no caben.
+- Se mantienen tarifas, tarjetas, estilos de foto, galería, carrito, consultas
+  por WhatsApp, calendario, reportes y pie de página sin reclamaciones.
+
+INSTALACIÓN – GITHUB Y CLEVER CLOUD
+1. Realiza una copia de seguridad de tus archivos y base de datos.
+2. Extrae el ZIP y reemplaza estos archivos manteniendo sus rutas:
+   core/domain.py
+   core/views.py
+   core/static/panel.js
+   core/templates/catalog.html
+   core/templates/panel.html
+   core/tests.py
+3. Guarda/commit los cambios en la rama conectada a Clever Cloud.
+4. Espera el despliegue automático o realiza el redeploy; consulta los Logs.
+5. Entra en /panel/ y verifica que el menú lateral muestre V1.0.9.
+6. En Productos, abre la gestión de categorías/etiquetas, añade una categoría
+   y guarda; asigna esa categoría a un arreglo publicado.
+7. Actualiza el catálogo público. Comprueba que la barra muestra la categoría,
+   que su selección filtra el arreglo y que las flechas permiten navegar en
+   pantallas estrechas. Prueba "Todas", búsqueda y filtros avanzados.
+No requiere migraciones, reinstalación ni nuevas variables de entorno.
+No borres MySQL, Cellar ni archivos existentes.
+
+VALIDACIÓN
+Comprobada sintaxis Python/JavaScript, fuente de categorías pública, ubicación
+de la barra bajo el buscador y lógica de interfaz mediante DOM simulado:
+categorías nuevas, navegación, selección múltiple sincronizada, filtros,
+carrito y footer. Se incluyó prueba Django de configuración/publicación.
+El entorno no dispone de Django/MySQL ni de Chromium funcional para revisar
+el despliegue o el acabado visual real; verificar tras desplegar.
