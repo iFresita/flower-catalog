@@ -1,0 +1,37 @@
+FLOWER CATALOG BUSINESS SUITE | V1.0.11 – ESPACIADO MÓVIL
+=======================================================
+UPDATE ACUMULATIVO: compatible con V1.0.5 hasta V1.0.10.
+
+CAMBIO VISUAL
+- En móvil (ancho de pantalla hasta 759 px), se reduce el espacio al
+  terminar las categorías y antes del título "Nuestra colección".
+- Se reduce el margen inferior del título, antes de las tarjetas.
+- Si hay filtros activos, el resumen también usa menos espacio inferior.
+- Se mantienen dimensiones de fotos, tamaño de textos, botones, tarjetas,
+  navegación y demás elementos. El diseño de escritorio no cambia.
+- Ahorro estimado de 35 a 41 px CSS de espacio vertical en móvil, según
+  ancho de pantalla, sin considerar el resumen de filtros.
+- No se modifica la lógica de la aplicación ni el backend.
+
+INSTALACIÓN
+1. Realiza una copia de seguridad del repositorio y la base de datos.
+2. Extrae el ZIP. Reemplaza los siguientes archivos manteniendo sus rutas:
+   core/domain.py
+   core/views.py
+   core/static/panel.js
+   core/templates/catalog.html
+   core/templates/panel.html
+   core/tests.py
+3. Confirma (commit) los cambios en la rama que usa Clever Cloud.
+4. Espera el despliegue o realiza un redeploy; revisa los Logs.
+5. En /panel/ verifica que el menú indique V1.0.11 y recarga el catálogo.
+6. Prueba el catálogo desde un smartphone en orientación vertical.
+No necesita reinstalación, migraciones ni cambios de variables de entorno.
+Mantén MySQL, Cellar y todos los datos existentes.
+
+VALIDACIÓN
+Se comprobaron la sintaxis, el alcance exclusivo de las reglas CSS móviles
+y la igualdad del JavaScript y del backend respecto de V1.0.10.
+La estimación del ahorro se calculó a partir de las reglas CSS.
+El entorno local no dispone de Chromium funcional ni Django/MySQL,
+por lo que queda pendiente comprobar la visualización real en Clever Cloud.
