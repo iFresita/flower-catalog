@@ -1,0 +1,46 @@
+FLOWER CATALOG BUSINESS SUITE | V1.0.10 – BOTONES DE CATEGORÍA
+==============================================================
+UPDATE ACUMULATIVO – compatible con V1.0.5 / V1.0.6 / V1.0.7 /
+V1.0.8 / V1.0.9.
+
+NOVEDADES
+- Categorías en botones redondeados tipo píldora debajo del buscador.
+- La selección activa utiliza el color principal configurado del negocio
+  con texto claro u oscuro según el contraste del color.
+- Las categorías no seleccionadas tienen un fondo suave derivado del
+  color principal y texto del color secundario. Sin línea inferior.
+- "Todas" se muestra activa cuando no hay filtro de categorías.
+- Se conserva la navegación horizontal por gestos y flechas si hay
+  desbordamiento, el filtro avanzado y la lista dinámica de categorías.
+- No se modifican los productos, carrito, WhatsApp, formas de fotografía,
+  calendario ni pie de página.
+
+COLORES
+Se reutiliza la configuración existente de identidad visual. No se fuerza
+un color nuevo; la vista previa usa una paleta ilustrativa morada.
+Las categorías siguen administrándose en Productos > Categorías y etiquetas;
+al guardar y volver a cargar el catálogo se muestra la lista actualizada.
+
+INSTALACIÓN EN GITHUB + CLEVER CLOUD
+1. Realiza una copia de seguridad del repositorio y base de datos.
+2. Extrae el ZIP y reemplaza los archivos, conservando su estructura:
+   core/domain.py
+   core/views.py
+   core/static/panel.js
+   core/templates/catalog.html
+   core/templates/panel.html
+   core/tests.py
+3. Confirma/commit los cambios en la rama conectada a Clever Cloud.
+4. Espera el despliegue o realiza un redeploy, revisando sus logs.
+5. Entra en /panel/ y verifica que el menú indique V1.0.10.
+6. Recarga el catálogo público y prueba los botones de categoría,
+   incluyendo "Todas", una categoría específica y el filtro avanzado.
+No requiere migraciones, reinstalación ni variables de entorno nuevas.
+Conserva la base MySQL, el almacenamiento de imágenes y las credenciales.
+
+VALIDACIÓN
+Sintaxis de JavaScript/Python, posición bajo el buscador y lógica de
+selección, categorías múltiples, colores de contraste y navegación
+horizontal comprobadas mediante pruebas estáticas y DOM simulado.
+El entorno local no dispone de Chromium funcional ni Django/MySQL,
+por lo que queda pendiente verificar el resultado real en Clever Cloud.
