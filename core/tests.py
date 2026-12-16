@@ -111,3 +111,61 @@ class SmokeTests(TestCase):
   old={'id':101,'status':'Entregado','delivery':'2026-12-01'};new={**old,'delivery':'2026-12-03'}
   record_delivery_dates([new],[old],'2026-12-07')
   self.assertEqual(new['deliveredOn'],'2026-12-01');self.assertTrue(new['deliveryDateEstimated'])
+
+ def test_footer_defaults_and_public_settings(self):
+  from .domain import FOOTER_DEFAULTS
+  db,cfg=initial(True)
+  for key in FOOTER_DEFAULTS:cfg.pop(key,None)
+  self.assertEqual(public_data(db,cfg)[0]['footerBackground'],'#faf7f4')
+  _,saved=validate(db,cfg)
+  for key,value in FOOTER_DEFAULTS.items():self.assertEqual(saved[key],value)
+  self.assertEqual(saved['photos'],cfg['photos'])
+  self.assertEqual(saved['whatsapp'],cfg['whatsapp'])
+
+ def test_footer_validation_and_persistence(self):
+  user=get_user_model().objects.create_superuser(username='footer-admin',password='test-only-password-147')
+  self.client.force_login(user)
+  state=self.client.get('/api/state/').json()
+  state['settings'].update(footerTerms='Política de prueba\nSegunda línea',footerDelivery='Entrega de prueba',footerPrivacy='<script>texto literal</script>',footerPickup='Recojo previa coordinación',footerCustomerUrl='https://example.com/customer',footerExtraLabel='Trabaja con nosotros',footerExtraUrl='https://example.com/jobs',footerPaymentMethods='Yape, Plin, Visa',footerClaimsUrl='https://example.com/claims',footerBackground='#f1eae6')
+  response=self.client.put('/api/state/',json.dumps(state),content_type='application/json')
+  self.assertEqual(response.status_code,200,response.content)
+  state=self.client.get('/api/state/').json()
+  for k,v in [('footerClaimsUrl','javascript:alert(1)'),('footerTerms','x'*12001),('footerBackground','red'),('footerExtraUrl',''),('footerPaymentsImage','bad-image')]:
+   payload={**state,'settings':{**state['settings'],k:v}}
+   self.assertEqual(self.client.put('/api/state/',json.dumps(payload),content_type='application/json').status_code,400,k)
+  self.assertEqual(self.client.get('/api/state/').json()['revision'],state['revision'])
+  self.client.logout()
+  response=self.client.get('/')
+  self.assertNotContains(response,'https://example.com/claims')
+  self.assertNotContains(response,'footerClaimsUrl')
+  self.assertNotContains(response,'footer-claims')
+  self.assertNotContains(response,'Libro de Reclamaciones')
+  self.assertEqual(Workspace.objects.get(pk=1).settings['footerClaimsUrl'],'https://example.com/claims')
+  self.assertContains(response,'Yape, Plin, Visa')
+  self.assertNotContains(response,'<script>texto literal</script>')
+
+ def test_cart_message_is_optional_for_legacy_workspaces(self):
+  from .domain import DEFAULTS
+  db,cfg=initial(True)
+  cfg.pop('cartMessage',None)
+  self.assertEqual(public_data(db,cfg)[0]['cartMessage'],DEFAULTS['cartMessage'])
+  _,saved=validate(db,cfg)
+  self.assertEqual(saved['cartMessage'],DEFAULTS['cartMessage'])
+  self.assertEqual(saved['photos'],cfg['photos'])
+  self.assertEqual(saved['photoShape'],cfg['photoShape'])
+
+ def test_saved_cart_message_published_without_changing_orders(self):
+  user=get_user_model().objects.create_superuser(username='cart-admin',password='test-only-password-147')
+  self.client.force_login(user)
+  state=self.client.get('/api/state/').json()
+  state['settings']['cartMessage']='Hola, este es mi nuevo pedido.'
+  initial_orders=state['db']['orders']
+  response=self.client.put('/api/state/',json.dumps(state),content_type='application/json')
+  self.assertEqual(response.status_code,200,response.content)
+  self.assertEqual(self.client.get('/api/state/').json()['db']['orders'],initial_orders)
+  self.client.logout()
+  response=self.client.get('/')
+  self.assertContains(response,'Hola, este es mi nuevo pedido.')
+  self.assertContains(response,'Comprar ahora')
+  self.assertContains(response,'Añadir al carrito')
+  self.assertNotContains(response,'footerClaimsUrl')

@@ -1,13 +1,27 @@
 import re, math, json, base64, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 ROOT=Path(__file__).resolve().parent
 CATEGORIES=['Aniversario','Día de la Madre','San Valentín','Cumpleaños','Otros']
 TAGS=['Rosas','Peonías','Tulipanes','De temporada']
 STATUSES=['Registrado','En preparación','En ruta','Entregado','Cancelado']
 METHODS=['Yape','Efectivo','Transferencia','Tarjeta','Plin']
-DEFAULTS={'appName':'Flower Catalog','businessName':'Mi florería','logo':'','favicon':'','primary':'#917e70','secondary':'#491c2c','background':'#ffffff','adminColor':'#425b48','description':'','address':'','mapsUrl':'','phone':'','email':'','hours':'','ruc':'','legalName':'','whatsapp':'','generalMessage':'Hola, quisiera información sobre sus arreglos florales.','productMessage':'Hola, me interesa {producto} ({precio}). ¿Podrían indicarme su disponibilidad?','facebook':'','instagram':'','tiktok':'','footerTitle':'¿Buscas algo más? Escríbenos','footerText':'¿No encontraste lo que buscas o necesitas un pedido especial? Escríbenos directamente a WhatsApp.','photos':{},'photoShape':'arch'}
+DEFAULTS={'appName':'Flower Catalog','businessName':'Mi florería','logo':'','favicon':'','primary':'#917e70','secondary':'#491c2c','background':'#ffffff','adminColor':'#425b48','description':'','address':'','mapsUrl':'','phone':'','email':'','hours':'','ruc':'','legalName':'','whatsapp':'','generalMessage':'Hola, quisiera información sobre sus arreglos florales.','productMessage':'Hola, me interesa {producto} ({precio}). ¿Podrían indicarme su disponibilidad?','facebook':'','instagram':'','tiktok':'','footerTitle':'¿Buscas algo más? Escríbenos','footerText':'¿No encontraste lo que buscas o necesitas un pedido especial? Escríbenos directamente a WhatsApp.','photos':{},'photoShape':'arch','cartMessage':'Hola, quisiera realizar el siguiente pedido:'}
+# Optional footer settings are backwards compatible with older JSON workspaces.
+FOOTER_DEFAULTS={
+ 'footerBackground':'#faf7f4',
+ 'footerTerms':'','footerDelivery':'','footerPrivacy':'',
+ 'footerPickup':'','footerCustomerUrl':'','footerExtraLabel':'','footerExtraUrl':'',
+ 'footerPaymentMethods':'','footerPaymentsImage':'','footerClaimsUrl':'','footerClaimsImage':'',
+}
+DEFAULTS.update(FOOTER_DEFAULTS)
+FOOTER_IMAGES=('footerPaymentsImage','footerClaimsImage')
+FOOTER_URLS=('footerCustomerUrl','footerExtraUrl','footerClaimsUrl')
+FOOTER_POLICIES=('footerTerms','footerDelivery','footerPrivacy')
 PHOTO_SHAPES=('arch','rounded','rectangle')
-PUBLIC_FIELDS=set(DEFAULTS)-{'legalName','ruc','adminColor','appName','photos'}
+# Keep any previously saved claims settings dormant/private; the public catalog
+# and settings UI no longer expose the feature.
+PUBLIC_FIELDS=set(DEFAULTS)-{'legalName','ruc','adminColor','appName','photos','footerClaimsUrl','footerClaimsImage'}
 
 def initial(demo=False):
  db={'stock':[],'products':[],'clients':[],'orders':[],'categories':CATEGORIES.copy(),'tags':TAGS.copy()}; cfg={**DEFAULTS,'photos':{}}
@@ -89,17 +103,27 @@ def validate(db,cfg):
   datetime.time.fromisoformat(o['time'])
  # Older workspaces do not yet have this optional visual preference.
  cfg.setdefault('photoShape',DEFAULTS['photoShape'])
+ cfg.setdefault('cartMessage',DEFAULTS['cartMessage'])
+ for k,v in FOOTER_DEFAULTS.items():cfg.setdefault(k,v)
  for k in DEFAULTS:
   if k=='photoShape':require(cfg[k] in PHOTO_SHAPES,'Estilo de fotografía inválido.')
-  elif k in ('logo','favicon'):image(cfg[k])
+  elif k in ('logo','favicon',*FOOTER_IMAGES):image(cfg[k])
+  elif k in FOOTER_POLICIES:text(cfg[k],12000)
+  elif k in FOOTER_URLS:
+   v=text(cfg[k],1000).strip();cfg[k]=v
+   if v:
+    parsed=urlsplit(v)
+    require(parsed.scheme=='https' and bool(parsed.hostname) and not parsed.username and not parsed.password and not re.search(r'[\s<>"\'\\]',v),'Enlace HTTPS del pie de página inválido.')
   elif k=='photos':
    require(isinstance(cfg[k],dict),'Fotos inválidas.')
    for i,v in cfg[k].items():
     require(int(i) in products,'Foto sin producto.');
     for photo in gallery(v):image(photo)
-  elif k in ('primary','secondary','background','adminColor'):require(isinstance(cfg[k],str) and re.fullmatch(r'#[0-9a-fA-F]{6}',cfg[k]),'Color inválido.')
+  elif k in ('primary','secondary','background','adminColor','footerBackground'):require(isinstance(cfg[k],str) and re.fullmatch(r'#[0-9a-fA-F]{6}',cfg[k]),'Color inválido.')
   else:text(cfg[k],1000,k in ('appName','businessName'))
  for k in ('mapsUrl','facebook','instagram','tiktok'):require(not cfg[k] or re.fullmatch(r'https://[^\s<>"\']+',cfg[k]),'Enlace HTTPS inválido.')
+ require(bool(cfg['footerExtraLabel'].strip())==bool(cfg['footerExtraUrl']),'Completa el nombre y el enlace adicional del pie de página.')
+ require(len(cfg['footerPaymentMethods'])<=300,'Los medios de pago admiten hasta 300 caracteres.')
  digits=whatsapp_digits(cfg['whatsapp']);cfg['whatsapp']='+'+digits if digits else ''
  return db,{k:cfg[k] for k in DEFAULTS}
 

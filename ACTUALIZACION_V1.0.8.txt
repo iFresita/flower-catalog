@@ -1,0 +1,59 @@
+FLOWER CATALOG BUSINESS SUITE | V1.0.8 – TARJETAS Y CARRITO
+=========================================================
+UPDATE ACUMULATIVO – compatible con V1.0.5 / V1.0.6 / V1.0.7.
+
+NOVEDADES
+- Nuevo diseño de tarjetas del catálogo: fotografía cuadrada, nombre, precio,
+  precio anterior si hay oferta, selector +/-, Comprar ahora y Añadir al carrito.
+- Se conserva el selector de estilo de fotos (arco/redondeado/rectangular),
+  filtros, búsqueda, ficha de producto, categorías, etiquetas y galería.
+- Carrito accesible en la cabecera con contador. Permite ajustar cantidades,
+  retirar productos, vaciar, seguir comprando y enviar el pedido completo.
+- Los precios unitarios y subtotales se muestran en soles. Se calcula el total
+  estimado; la disponibilidad y el costo de entrega se confirman por WhatsApp.
+- Comprar ahora consulta por el WhatsApp configurado con las unidades elegidas.
+- El carrito conserva IDs y cantidades en la sesión de navegador (incluida
+  la recarga); no se envían datos personales al servidor desde el carrito.
+  Al recargar se descartan productos no publicados y se usan precios actuales.
+  Límite: 20 arreglos distintos, 99 unidades por arreglo.
+- En Configuración > WhatsApp y comunicación, el mensaje inicial del carrito
+  se puede editar; el sistema añade los productos, cantidades y total.
+  La plantilla individual ahora admite {producto}, {precio}, {cantidad}
+  y {subtotal}. Se añade cantidad/subtotal si no están en la plantilla.
+- Se conservan el pie de página actualizado, sin Libro de Reclamaciones,
+  y el calendario con registro de venta entregada.
+
+FLUJO DEL PEDIDO
+No hay pasarela de pago ni venta automática: los botones abren el WhatsApp
+del negocio con el texto del pedido. El cliente debe enviar el mensaje y el
+negocio confirma y registra manualmente el pedido en su Dashboard.
+Si no hay WhatsApp configurado, se muestra una opción para copiar el mensaje.
+El carrito no se vacía al abrir WhatsApp; el cliente puede modificarlo.
+
+INSTALACIÓN – GITHUB Y CLEVER CLOUD
+1. Haz una copia de seguridad del repositorio, archivos y base de datos.
+2. Extrae este ZIP y reemplaza conservando la estructura:
+   core/domain.py
+   core/views.py
+   core/static/panel.js
+   core/templates/catalog.html
+   core/templates/panel.html
+   core/tests.py
+3. Realiza un commit en la rama conectada a Clever Cloud.
+4. Espera el despliegue automático o ejecuta redeploy; revisa los logs.
+5. Ingresa en /panel/ y confirma que el menú muestre V1.0.8.
+6. Abre Configuración > WhatsApp y comunicación. Verifica el número y, si
+   deseas, modifica el mensaje inicial del carrito.
+7. Prueba el catálogo desde móvil: selecciona cantidad, detalle, compra directa,
+   agrega dos arreglos, modifica el carrito y revisa el mensaje y el total.
+8. Verifica los filtros, las galerías y el footer existente.
+No requiere migración, reinstalación ni modificación de variables de entorno.
+No borres los datos de MySQL ni cambies la configuración de Cellar.
+
+VALIDACIÓN
+Comprobada sintaxis JavaScript/Python, compatibilidad de las configuraciones
+anteriores, estructura HTML, y lógica de catálogo completo con DOM simulado:
+cantidades, persistencia de sesión, eliminación, subtotales, total, enlaces
+WhatsApp válidos y alternativa sin número configurado. Se incluyen tests Django.
+No fue posible ejecutar Django/MySQL ni un navegador Chromium visual en el
+entorno local. Verificar el resultado real en Clever Cloud tras desplegar.

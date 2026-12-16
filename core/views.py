@@ -12,7 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.utils.html import escape
 from django.utils import timezone
 from .models import Workspace, ProductMedia
-from .domain import initial,validate,public_data,script_json,ROOT,DEFAULTS,image,record_delivery_dates
+from .domain import initial,validate,public_data,script_json,ROOT,DEFAULTS,image,record_delivery_dates,FOOTER_IMAGES
 logger=logging.getLogger(__name__)
 
 def getws():
@@ -98,9 +98,9 @@ def persist_photo(raw,mime):
 
 def store_images(cfg, previous):
  # Keep all existing product photos (including legacy inline images) untouched.
- # Only new branding images are converted. New product files use upload_photo.
+ # Only new branding and footer images are converted. New product files use upload_photo.
  if photo_backend()=='mysql':return cfg
- for k in ('logo','favicon'):
+ for k in ('logo','favicon',*FOOTER_IMAGES):
   v=cfg[k]
   if v.startswith('data:') and v!=previous.get(k):
    mime,raw=v.split(',',1)
