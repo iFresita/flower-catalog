@@ -1,0 +1,36 @@
+FLOWER CATALOG BUSINESS SUITE | V1.0.13 – LOGOTIPO DE CABECERA
+============================================================
+UPDATE ACUMULATIVO: compatible con V1.0.5 hasta V1.0.12.
+
+NOVEDADES
+- Logotipo completo, sin máscara circular ni recorte.
+- Altura del área del logotipo: 76 px en escritorio (desde 760 px),
+  64 px en móvil y tablet pequeña, 54 px hasta 360 px de ancho.
+- El ancho se adapta a las proporciones del archivo y al espacio disponible.
+- Se conserva la imagen configurada, el nombre del negocio, los botones de
+  información y carrito, búsqueda, categorías, tarjetas y footer.
+- En pantallas estrechas el nombre puede ocupar más de una línea.
+- Para máxima nitidez, usa una imagen PNG transparente o WebP de buena
+  resolución, con poco espacio vacío alrededor del diseño. No se modifican
+  las imágenes existentes.
+
+INSTALACIÓN
+1. Realiza una copia de seguridad del repositorio y la base de datos.
+2. Extrae el ZIP y reemplaza estos archivos conservando sus rutas:
+   core/domain.py
+   core/views.py
+   core/static/panel.js
+   core/templates/catalog.html
+   core/templates/panel.html
+   core/tests.py
+3. Haz commit en la rama de GitHub vinculada a Clever Cloud.
+4. Espera el despliegue y revisa los Logs.
+5. Comprueba V1.0.13 en /panel/ y el logotipo del catálogo en móvil y PC.
+
+No requiere reinstalación, migraciones, cambios de variables ni subir
+nuevamente el logotipo. Mantén MySQL y Cellar.
+
+VALIDACIÓN
+Verificados los estilos adaptables, la eliminación del recorte y la
+sintaxis HTML/JavaScript. Se mantienen el backend y el footer V1.0.12.
+No se realizó despliegue ni revisión visual en navegador en este entorno.
