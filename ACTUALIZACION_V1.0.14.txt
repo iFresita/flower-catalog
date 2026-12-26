@@ -1,0 +1,35 @@
+FLOWER CATALOG BUSINESS SUITE | V1.0.14 – CABECERA Y FOOTER MÓVIL
+================================================================
+UPDATE ACUMULATIVO: compatible con V1.0.5 a V1.0.13.
+
+CAMBIOS
+- Se elimina el botón Info de la cabecera pública y su evento asociado.
+  Los datos del negocio permanecen disponibles en Información del footer.
+- Se conserva el carrito y el resto del catálogo sin cambios.
+- En móvil (hasta 600 px CSS), se centra el bloque de identidad del footer:
+  logotipo, nombre comercial, descripción opcional y redes sociales.
+- Las columnas Atención y pedidos e Información conservan su distribución.
+- En escritorio se mantiene la identidad del footer alineada a la izquierda.
+- Se conservan el logotipo de cabecera ampliado y Powered by Verko.
+
+INSTALACIÓN
+1. Realiza una copia de seguridad del repositorio y la base de datos.
+2. Extrae el ZIP y reemplaza estos archivos conservando sus rutas:
+   core/domain.py
+   core/views.py
+   core/static/panel.js
+   core/templates/catalog.html
+   core/templates/panel.html
+   core/tests.py
+3. Haz commit de los cambios en la rama de GitHub vinculada a Clever Cloud.
+4. Espera el despliegue o realiza un redeploy y revisa los Logs.
+5. Comprueba V1.0.14 en /panel/ y recarga el catálogo desde móvil y PC.
+
+No requiere reinstalación, migraciones, cambios de variables o volver a
+subir el logo. Conserva MySQL, Cellar y todos los datos existentes.
+
+VALIDACIÓN
+Comprobada la eliminación del botón y su evento, el mantenimiento de los
+controles del catálogo, el alcance móvil de las reglas de centrado y las
+sintaxis HTML/JavaScript/Python. No se ha desplegado ni podido comprobar
+el aspecto real en un navegador en este entorno.
