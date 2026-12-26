@@ -1,0 +1,71 @@
+FLOWER CATALOG BUSINESS SUITE | V1.0.15 – APP INSTALABLE (PWA)
+=============================================================
+UPDATE ACUMULATIVO: compatible con V1.0.5 a V1.0.14.
+
+NOVEDADES
+- Botón Descargar app debajo de Atención y pedidos, en móvil y escritorio.
+- Android: diálogo de instalación nativo si el navegador lo ofrece;
+  si no está disponible, se muestran los pasos manuales de Chrome.
+- iPhone/iPad: instrucciones para Safari > Compartir > Agregar a pantalla
+  de inicio > Abrir como app web (si aparece) > Agregar.
+- Escritorio: instalación cuando el navegador la admite, o guía para
+  guardar el catálogo en el teléfono.
+- No es un APK ni requiere Google Play o App Store.
+- Nombre e icono dinámicos, a partir de Configuración > Identidad visual.
+  El icono utiliza Favicon / icono de la app, o el logotipo si no hay uno.
+  Se recomienda un PNG cuadrado de 512 x 512 px.
+- El botón se oculta cuando se abre en modo instalado o tras la confirmación
+  de instalación comunicada por el navegador en la misma sesión.
+- El catálogo se consulta siempre en línea, sin guardar una copia obsoleta
+  del inventario. Sin conexión, se muestra un aviso para reintentar.
+- El service worker NO intercepta ni almacena el panel, API, fotos o sesión.
+- Se mantienen todos los cambios de las versiones anteriores.
+
+DESPLIEGUE
+1. Realiza una copia de seguridad del repositorio, MySQL y Cellar.
+2. Extrae el ZIP y copia TODOS los archivos al repositorio, respetando
+   las rutas, incluidos los nuevos archivos:
+   core/pwa.py
+   core/static/pwa-sw.js
+   flower/urls.py
+   requirements.txt
+   core/domain.py
+   core/views.py
+   core/static/panel.js
+   core/templates/catalog.html
+   core/templates/panel.html
+   core/tests.py
+3. Haz commit en GitHub y realiza el despliegue habitual en Clever Cloud.
+   IMPORTANTE: requirements.txt incluye Pillow para generar iconos PNG.
+   Verifica que esta dependencia se instale durante el build.
+4. Mantén CC_PYTHON_VERSION=3.12 y el hook existente de migrate/collectstatic.
+   No se requieren nuevas variables de entorno ni migraciones específicas.
+5. El dominio público debe responder por HTTPS (necesario para PWA).
+6. Comprueba:
+   https://TU-DOMINIO/manifest.webmanifest
+   https://TU-DOMINIO/pwa/icon/192.png
+   https://TU-DOMINIO/pwa/icon/512.png
+   https://TU-DOMINIO/pwa/icon/180.png
+   https://TU-DOMINIO/service-worker.js
+   Cada URL debe responder correctamente.
+7. En /panel/ comprueba V1.0.15. Abre el catálogo desde Chrome Android
+   y desde Safari iPhone, baja al footer y pulsa Descargar app.
+8. Confirma el icono en la pantalla de inicio y prueba abrirlo.
+   El sistema operativo puede conservar iconos antiguos de accesos ya
+   instalados; si cambias el logo, puede ser necesario recrear el acceso.
+
+La instalación es opcional y siempre requiere confirmación del usuario.
+Si el navegador embebido de WhatsApp/Instagram no permite instalar,
+abre el enlace en Chrome o Safari. No se requiere reinstalar el sistema
+ni borrar las bases de datos.
+
+VALIDACIÓN
+Se comprobaron sintaxis Python/JS/HTML, generación real de iconos PNG,
+manifiesto, lógica de instalación y guía por dispositivo, y exclusión de
+rutas privadas del service worker con pruebas locales simuladas.
+Se añadieron pruebas Django al proyecto; pueden ejecutarse con las
+dependencias instaladas, en un entorno de pruebas separado.
+No se hizo despliegue en Clever Cloud ni se ejecutó una instalación real
+en iPhone/Android. La vista previa HTML es una demostración visual:
+no puede instalarse desde el archivo local; requiere servir el proyecto
+por HTTPS.

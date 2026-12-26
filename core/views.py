@@ -60,7 +60,8 @@ def panel(r):
 @never_cache
 def catalog(r):
  w=getws();cfg,products=public_data(w.data,w.settings)
- return HttpResponse(re.sub(r'/\*FLOWER_(CONFIG|PRODUCTS)\*/(?:\{\}|\[\])',lambda m:script_json(cfg if m[1]=='CONFIG' else products),template('catalog.html')))
+ page=template('catalog.html').replace('__FLOWER_PWA_NAME__',str(escape(cfg.get('businessName') or 'Mi florería'))).replace('__FLOWER_PWA_THEME__',cfg['primary'] if re.fullmatch(r'#[0-9a-fA-F]{6}',cfg.get('primary') or '') else DEFAULTS['primary'])
+ return HttpResponse(re.sub(r'/\*FLOWER_(CONFIG|PRODUCTS)\*/(?:\{\}|\[\])',lambda m:script_json(cfg if m[1]=='CONFIG' else products),page))
 
 def storage():
  import boto3

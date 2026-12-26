@@ -185,3 +185,65 @@ class SmokeTests(TestCase):
   self.assertContains(response,'primavera')
   workspace=Workspace.objects.get(pk=1)
   self.assertEqual(public_data(workspace.data,workspace.settings)[0]['categories'],state['db']['categories'])
+
+@override_settings(SECURE_SSL_REDIRECT=False)
+class PwaTests(TestCase):
+ def test_manifest_and_catalog_install_metadata(self):
+  db,cfg=initial();cfg.update(businessName='Florería “Prueba” & Cía',primary='#ee3377',ruc='private-value')
+  Workspace.objects.create(pk=1,data=db,settings=cfg)
+  res=self.client.get('/manifest.webmanifest')
+  self.assertEqual(res.status_code,200)
+  self.assertEqual(res['Content-Type'],'application/manifest+json')
+  manifest=json.loads(res.content)
+  self.assertEqual(manifest['name'],cfg['businessName'])
+  self.assertEqual(manifest['start_url'],'/')
+  self.assertEqual(manifest['id'],'/')
+  self.assertEqual(manifest['display'],'standalone')
+  self.assertEqual(manifest['theme_color'],'#ee3377')
+  self.assertNotIn('private-value',res.content.decode())
+  self.assertEqual([item['sizes'] for item in manifest['icons']],['192x192','512x512'])
+  for item in manifest['icons']:
+   response=self.client.get(item['src'])
+   self.assertEqual(response.status_code,200)
+   self.assertEqual(response['Content-Type'],'image/png')
+  page=self.client.get('/')
+  self.assertContains(page,'id="install-app"')
+  self.assertContains(page,'href="/manifest.webmanifest"')
+  self.assertContains(page,'href="/pwa/icon/180.png"')
+  self.assertContains(page,'Florería “Prueba” &amp; Cía')
+  self.assertNotContains(page,'__FLOWER_PWA_')
+  worker=self.client.get('/service-worker.js')
+  self.assertEqual(worker.status_code,200)
+  self.assertEqual(worker['Service-Worker-Allowed'],'/')
+  self.assertIn('no-store',worker['Cache-Control'])
+  self.assertEqual(self.client.get('/panel/').status_code,302)
+  self.assertEqual(self.client.get('/api/state/').status_code,403)
+  self.assertEqual(self.client.get('/pwa/icon/999.png').status_code,404)
+
+ def test_app_icon_uses_logo_and_favicon_and_real_png_sizes(self):
+  import base64,io,hashlib
+  from PIL import Image
+  from .models import ProductMedia
+  def sample(color):
+   b=io.BytesIO();Image.new('RGB',(300,100),color).save(b,format='PNG');return b.getvalue()
+  db,cfg=initial()
+  raw=sample('#ff0000')
+  cfg['logo']='data:image/png;base64,'+base64.b64encode(raw).decode()
+  w=Workspace.objects.create(pk=1,data=db,settings=cfg)
+  for size in (180,192,512):
+   response=self.client.get(f'/pwa/icon/{size}.png')
+   icon=Image.open(io.BytesIO(response.content))
+   self.assertEqual(icon.size,(size,size))
+   self.assertEqual(icon.getpixel((size//2,size//2)),(255,0,0))
+   self.assertEqual(icon.getpixel((0,0)),(255,255,255))
+  blue=sample('#0000ff')
+  key=hashlib.sha256(blue).hexdigest()+'.png'
+  ProductMedia.objects.create(key=key,content=blue,mime='image/png')
+  cfg['favicon']='/media/'+key
+  w.settings=cfg;w.save()
+  icon=Image.open(io.BytesIO(self.client.get('/pwa/icon/192.png').content))
+  self.assertEqual(icon.getpixel((96,96)),(0,0,255))
+  cfg['favicon']='data:image/png;base64,aW52YWxpZA=='
+  w.settings=cfg;w.save()
+  icon=Image.open(io.BytesIO(self.client.get('/pwa/icon/192.png').content))
+  self.assertEqual(icon.getpixel((96,96)),(255,0,0))
